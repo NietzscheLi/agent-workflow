@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Grill（整轮前沿追问与领域建模）
 
-在实施前把设计树上的未决分支问到**没有静默假设**，同步沉淀领域词表与难逆决策。
+在实施前把设计树上的未决分支问到**没有静默假设**，同步沉淀领域词表与难逆决策。参考格式见同目录 [GLOSSARY.md](GLOSSARY.md) 与 [adr.md](adr.md)。
 
 ## 执行步骤
 

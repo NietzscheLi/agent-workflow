@@ -28,8 +28,6 @@ export function bootstrapRepo(
     `${plansPrefix}/deferred`,
     `${plansPrefix}/superseded`,
     "workflow/scripts",
-    "workflow/templates",
-    "workflow/references",
   ];
   if (mode === "workspace") dirs.push("projects");
 
@@ -41,15 +39,15 @@ export function bootstrapRepo(
     }
   }
 
-  const rootTemplates: Array<[string, string]> = [
-    ["templates/AGENTS.md.tmpl", "AGENTS.md"],
-    ["templates/CONSTRAINTS.md.tmpl", "CONSTRAINTS.md"],
+  const rootDocs: Array<[string, string]> = [
+    ["skills/core-workflow/AGENTS.md", "AGENTS.md"],
+    ["skills/core-workflow/CONSTRAINTS.md", "CONSTRAINTS.md"],
   ];
   if (mode === "workspace") {
-    rootTemplates.push(["templates/GLOSSARY-MAP.md.tmpl", "GLOSSARY-MAP.md"]);
+    rootDocs.push(["skills/core-workflow/GLOSSARY-MAP.md", "GLOSSARY-MAP.md"]);
   }
 
-  for (const [srcRel, dstRel] of rootTemplates) {
+  for (const [srcRel, dstRel] of rootDocs) {
     const dstAbs = path.join(targetDir, dstRel);
     if (existsSync(dstAbs) && !force) {
       skipped.push(dstRel);
@@ -64,22 +62,17 @@ export function bootstrapRepo(
     created.push(dstRel);
   }
 
-  const copyPairs: Array<[string, string]> = [
-    ["scripts/doctor.ts", "workflow/scripts/doctor.ts"],
-    ["scripts/check-boundary.ts", "workflow/scripts/check-boundary.ts"],
-    ["scripts/check-constraints.ts", "workflow/scripts/check-constraints.ts"],
-    ["scripts/docs-workflow.ts", "workflow/scripts/docs-workflow.ts"],
-    ["scripts/secret-scan.ts", "workflow/scripts/secret-scan.ts"],
-    ["scripts/harness-audit.ts", "workflow/scripts/harness-audit.ts"],
-    ["templates/exec-plan.md.tmpl", "workflow/templates/exec-plan.md.tmpl"],
-    ["templates/wayfinder-map.md.tmpl", "workflow/templates/wayfinder-map.md.tmpl"],
-    ["templates/pr-body.md.tmpl", "workflow/templates/pr-body.md.tmpl"],
-    ["templates/adr.md.tmpl", "workflow/templates/adr.md.tmpl"],
-    ["templates/GLOSSARY.md.tmpl", "workflow/templates/GLOSSARY.md.tmpl"],
-    ["references/dual-review-rubric.md", "workflow/references/dual-review-rubric.md"],
+  const gateScripts = [
+    "doctor.ts",
+    "check-boundary.ts",
+    "check-constraints.ts",
+    "docs-workflow.ts",
+    "secret-scan.ts",
+    "harness-audit.ts",
   ];
 
-  for (const [srcRel, dstRel] of copyPairs) {
+  for (const file of gateScripts) {
+    const dstRel = path.join("workflow", "scripts", file);
     const dstAbs = path.join(targetDir, dstRel);
     if (existsSync(dstAbs) && !force) {
       skipped.push(dstRel);
@@ -87,7 +80,7 @@ export function bootstrapRepo(
     }
     if (!dryRun) {
       mkdirSync(path.dirname(dstAbs), { recursive: true });
-      copyFileSync(path.join(workflowSourceDir, srcRel), dstAbs);
+      copyFileSync(path.join(workflowSourceDir, "scripts", file), dstAbs);
     }
     created.push(dstRel);
   }

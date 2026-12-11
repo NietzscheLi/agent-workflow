@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Plan（四区块垂直切片计划）
 
-将已确认的需求共识冻结为单一状态源，落盘到 `docs/plans/active/YYYY-MM-DD-<topic>.md`（模板见 `templates/exec-plan.md.tmpl`）。
+将已确认的需求共识冻结为单一状态源，落盘到 `docs/plans/active/YYYY-MM-DD-<topic>.md`（结构见同目录 [exec-plan.md](exec-plan.md)）。
 
 ## 必填四区块
 

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Review（风险分档独立评审）
 
-严禁让写代码的同一会话自审放行；所有评审在只读、全新上下文中完成，禁止把多轴结论揉成一句“总体还行”。详细核对清单见 `resources/dual-review-rubric.md`（或仓库 `workflow/references/dual-review-rubric.md`）。
+严禁让写代码的同一会话自审放行；所有评审在只读、全新上下文中完成，禁止把多轴结论揉成一句“总体还行”。详细核对清单见同目录 [dual-review-rubric.md](dual-review-rubric.md)。
 
 ## 分档路由
 

@@ -28,7 +28,7 @@ function collectMarkdownFiles(rootDir: string): string[] {
       const stat = statSync(full);
       if (stat.isDirectory()) {
         walk(full);
-      } else if (stat.isFile() && (entry.endsWith(".md") || entry.endsWith(".tmpl"))) {
+      } else if (stat.isFile() && entry.endsWith(".md")) {
         results.push(full);
       }
     }
