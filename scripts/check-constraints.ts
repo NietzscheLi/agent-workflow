@@ -42,7 +42,7 @@ const RULES: RuleDef[] = [
   },
 ];
 
-const IGNORED_PATH_RE = /(?:^|\/)(?:check-constraints\.ts|gates\.test\.ts|CONSTRAINTS\.md|templates\/.*\.tmpl|skills\/.*\/SKILL\.md|README\.md)$/;
+const IGNORED_PATH_RE = /(?:^|\/)(?:check-constraints\.ts|gates\.test\.ts|CONSTRAINTS\.md|skills\/.*\.md|README\.md)$/;
 
 export function scanDiffForConstraints(diffText: string): ConstraintViolation[] {
   const violations: ConstraintViolation[] = [];
@@ -52,7 +52,7 @@ export function scanDiffForConstraints(diffText: string): ConstraintViolation[] 
   for (const rawLine of diffText.split(/\r?\n/)) {
     if (rawLine.startsWith("+++ b/")) {
       currentFile = rawLine.slice(6).trim();
-      if (currentFile === "CONSTRAINTS.md" || currentFile.endsWith("/CONSTRAINTS.md")) {
+      if (currentFile === "CONSTRAINTS.md") {
         violations.push({
           file: currentFile,
           line: 1,

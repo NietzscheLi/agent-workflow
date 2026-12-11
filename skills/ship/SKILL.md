@@ -19,7 +19,7 @@ disable-model-invocation: true
 ## Commit 与 PR/MR 规范
 
 - Commit 附带当前执行 Agent 的 `Co-authored-by:` trailer。
-- PR/MR 正文严格使用 `templates/pr-body.md.tmpl`，必须包含三段：
+- PR/MR 正文使用同目录 [pr-body.md](pr-body.md)，必须包含三段：
   1. **Summary**：用最小视觉（文件树 / 调用链 / 关键 diff / 简短 Mermaid）说明结构变化。
   2. **Evidence**：改动前失败或旧现象 vs 改动后真实通过命令/截图 + 明确列出**未覆盖边界**。
   3. **Merge Danger**：标注 **Two-way（易回滚）** 或 **One-way（难逆）**，以及单一核心词的 **Blast Radius**。

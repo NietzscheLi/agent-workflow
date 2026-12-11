@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Review（风险分档独立评审）
 
-严禁让写代码的同一会话自审放行；所有评审在只读、全新上下文下完成，禁止把多轴结论揉成一句“总体还行”。
+严禁让写代码的同一会话自审放行；所有评审在只读、全新上下文中完成，禁止把多轴结论揉成一句“总体还行”。详细核对清单见同目录 [dual-review-rubric.md](dual-review-rubric.md)。
 
 ## 分档路由
 
@@ -21,4 +21,4 @@ disable-model-invocation: true
 ### 3. 前端与合并前按需挂载
 - 涉及页面交互或状态联动：调用 `devtools-verify` 在真实浏览器中验证 DOM、Console 与 Network。
 - Diff 偏臃肿或嵌套较深：调用 `simplify` 做不改行为的结构简化。
-- 核心对外页面：按需单开无障碍（WCAG 2.2 AA）与 Web 性能专项审计。
+- 核心对外页面：按需单开 **`frontend-auditor`** 做 WCAG 2.2 AA 无障碍与 Web 性能专项审计。
