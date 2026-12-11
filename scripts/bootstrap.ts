@@ -60,6 +60,7 @@ export function bootstrapRepo(
     "doctor.ts",
     "check-boundary.ts",
     "check-constraints.ts",
+    "docs-workflow.ts",
     "secret-scan.ts",
   ];
 

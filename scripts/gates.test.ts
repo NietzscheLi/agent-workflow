@@ -9,6 +9,11 @@ import { scanDiffForConstraints } from "./check-constraints.ts";
 import { checkWorkspaceBoundary } from "./check-boundary.ts";
 import { scanTextForSecrets } from "./secret-scan.ts";
 import { bootstrapRepo } from "./bootstrap.ts";
+import { checkMarkdownLinks, searchDocs } from "./docs-workflow.ts";
+import { validateSkillsDir } from "./validate-skills.ts";
+import { installSkills } from "./install-skills.ts";
+
+const SOURCE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 test("check-constraints flags silent suppressions and skipped tests", () => {
   const diff = [
@@ -73,15 +78,48 @@ test("secret-scan catches GitHub PAT and private keys", () => {
   assert.equal(findings[0].rule, "github-pat");
 });
 
-test("bootstrap initializes L1 base without overwriting existing files", () => {
+test("bootstrap initializes L1 base including docs-workflow without overwriting existing files", () => {
   const tmp = mkdtempSync(path.join(os.tmpdir(), "aw-boot-"));
-  const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   try {
     writeFileSync(path.join(tmp, "AGENTS.md"), "# Existing\n", "utf8");
-    const res = bootstrapRepo(tmp, sourceRoot, { dryRun: false, projectName: "demo-app" });
+    const res = bootstrapRepo(tmp, SOURCE_ROOT, { dryRun: false, projectName: "demo-app" });
     assert.ok(res.skipped.includes("AGENTS.md"));
     assert.ok(res.created.includes("CONSTRAINTS.md"));
     assert.ok(existsSync(path.join(tmp, "workflow/scripts/check-constraints.ts")));
+    assert.ok(existsSync(path.join(tmp, "workflow/scripts/docs-workflow.ts")));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("docs-workflow detects broken relative links and searches markdown content", () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), "aw-docs-"));
+  try {
+    writeFileSync(path.join(tmp, "README.md"), "# Hi\nSee [Missing](./nope.md) and unique-token-xyz.\n", "utf8");
+    const issues = checkMarkdownLinks(tmp);
+    assert.equal(issues.length, 1);
+    assert.equal(issues[0].target, "./nope.md");
+
+    const hits = searchDocs(tmp, "unique-token-xyz");
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0].file, "README.md");
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("validate-skills verifies all bundled skills pass L1/L2/L3 invocation rules", () => {
+  const issues = validateSkillsDir(path.join(SOURCE_ROOT, "skills"));
+  assert.deepEqual(issues, []);
+});
+
+test("install-skills copies selected skills to target host directory", () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), "aw-install-"));
+  try {
+    const res = installSkills(tmp, SOURCE_ROOT, { host: "agents", only: ["core-workflow", "grill"] });
+    assert.deepEqual(res.installed, ["core-workflow", "grill"]);
+    assert.ok(existsSync(path.join(tmp, ".agents/skills/core-workflow/SKILL.md")));
+    assert.ok(existsSync(path.join(tmp, ".agents/skills/grill/SKILL.md")));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

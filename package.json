@@ -11,8 +11,10 @@
     "doctor": "node scripts/doctor.ts",
     "check:boundary": "node scripts/check-boundary.ts",
     "check:constraints": "node scripts/check-constraints.ts",
+    "check:docs": "node scripts/docs-workflow.ts check",
+    "check:skills": "node scripts/validate-skills.ts",
     "check:secrets": "node scripts/secret-scan.ts",
-    "check": "node scripts/doctor.ts && node scripts/check-boundary.ts && node scripts/secret-scan.ts",
+    "check": "node scripts/doctor.ts && node scripts/check-boundary.ts && node scripts/validate-skills.ts && node scripts/docs-workflow.ts check && node scripts/secret-scan.ts",
     "test": "node --test scripts/gates.test.ts"
   }
 }
