@@ -18,37 +18,34 @@ agent-workflow/
 ├── plugin.json         # 插件发现清单
 ├── .github/workflows/  # GitHub Actions 门禁 CI
 ├── references/         # 双轴评审核对表 & 多宿主安装指南
-├── templates/          # L1 仓库底座模板（AGENTS / GLOSSARY / CONSTRAINTS / Plan / Wayfinder / PR）
-├── scripts/            # 零依赖 Node 22+ TS 门禁与安装脚本（bootstrap / install-skills / doctor / check-constraints / check-boundary / docs-workflow / validate-skills / secret-scan）
-└── skills/             # 18 个模块化 SKILL.md（1 个 L1 路由 + 7 个 L2 显式流程 + 10 个 L3 按需专才）
+├── templates/          # L1 底座模板（AGENTS / GLOSSARY / GLOSSARY-MAP / CONSTRAINTS / ADR / Plan / Wayfinder / PR）
+├── scripts/            # 零依赖 Node 22+ TS 门禁、审计与安装脚本
+└── skills/             # 19 个模块化 SKILL.md（1 个 L1 路由 + 7 个 L2 显式流程 + 11 个 L3 按需专才）
 ```
 
 ## 快速开始
 
 详细的多宿主安装说明见 [references/host-setup.md](references/host-setup.md)，评审细则见 [references/dual-review-rubric.md](references/dual-review-rubric.md)。
 
-### 1. 安装技能到目标仓库或宿主
+### 1. 安装技能到目标仓库或宿主（自动随包内聚所需模板/参考）
 
 ```bash
-# 零依赖内置安装脚本（支持 agents / claude / codex / cursor / gemini）
 node scripts/install-skills.ts /path/to/target-repo --host agents
-
-# 或使用 open skills CLI / agy plugin
-npx skills add NietzscheLi/agent-workflow
-agy plugin install /path/to/agent-workflow
 ```
 
-### 2. 初始化目标项目的 L1 底座
+### 2. 初始化目标项目的 L1 底座（支持单仓与多仓工作区）
 
 ```bash
 node scripts/bootstrap.ts /path/to/target-repo --dry-run
-node scripts/bootstrap.ts /path/to/target-repo
+node scripts/bootstrap.ts /path/to/target-repo --mode single-repo
+node scripts/bootstrap.ts /path/to/workspace --mode workspace
 ```
 
-### 3. 日常机械门禁
+### 3. 日常机械门禁与健康度审计
 
 ```bash
 npm test
 npm run check
 npm run check:constraints
+node scripts/harness-audit.ts --html test-results/harness-audit.html
 ```

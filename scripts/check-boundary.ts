@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -33,45 +34,20 @@ function parseFrontmatter(content: string): Record<string, string> {
   return result;
 }
 
-export function checkWorkspaceBoundary(workspaceRoot: string): BoundaryIssue[] {
-  const issues: BoundaryIssue[] = [];
-
-  // 1. Check AGENTS.md line budget
-  const agentsPath = path.join(workspaceRoot, "AGENTS.md");
-  if (existsSync(agentsPath)) {
-    const lines = readFileSync(agentsPath, "utf8").split(/\r?\n/).length;
-    if (lines > MAX_AGENTS_LINES) {
-      issues.push({
-        file: "AGENTS.md",
-        code: "agents-too-long",
-        message: `AGENTS.md has ${lines} lines (limit: ${MAX_AGENTS_LINES}). Keep it as a concise map.`,
-      });
+function loadReadonlyRepos(workspaceRoot: string, cliReadonly: string[]): string[] {
+  const set = new Set<string>(cliReadonly.filter(Boolean));
+  const cfgPath = path.join(workspaceRoot, "workflow", "readonly-repos.txt");
+  if (existsSync(cfgPath)) {
+    for (const line of readFileSync(cfgPath, "utf8").split(/\r?\n/)) {
+      const clean = line.trim();
+      if (clean && !clean.startsWith("#")) set.add(clean);
     }
   }
+  return [...set];
+}
 
-  // 2. Check skills/*/SKILL.md frontmatter if skills/ exists
-  const skillsDir = path.join(workspaceRoot, "skills");
-  if (existsSync(skillsDir) && statSync(skillsDir).isDirectory()) {
-    for (const entry of readdirSync(skillsDir)) {
-      const skillFile = path.join(skillsDir, entry, "SKILL.md");
-      if (!existsSync(skillFile)) continue;
-      const content = readFileSync(skillFile, "utf8");
-      const fm = parseFrontmatter(content);
-      if (!fm.name || !fm.description) {
-        issues.push({
-          file: path.relative(workspaceRoot, skillFile),
-          code: "invalid-skill-frontmatter",
-          message: "SKILL.md frontmatter must declare both name and description.",
-        });
-      }
-    }
-  }
-
-  // 3. Check docs/plans/{active,completed,deferred,superseded}
-  const plansRoot = path.join(workspaceRoot, "docs", "plans");
-  const seenIds = new Map<string, string>();
+function checkPlansRoot(workspaceRoot: string, plansRoot: string, seenIds: Map<string, string>, issues: BoundaryIssue[]): void {
   const states = ["active", "completed", "deferred", "superseded"] as const;
-
   for (const state of states) {
     const dir = path.join(plansRoot, state);
     if (!existsSync(dir) || !statSync(dir).isDirectory()) continue;
@@ -124,15 +100,86 @@ export function checkWorkspaceBoundary(workspaceRoot: string): BoundaryIssue[] {
       }
     }
   }
+}
+
+export function checkWorkspaceBoundary(
+  workspaceRoot: string,
+  options: { readonlyRepos?: string[] } = {},
+): BoundaryIssue[] {
+  const issues: BoundaryIssue[] = [];
+
+  // 1. Check AGENTS.md line budget
+  const agentsPath = path.join(workspaceRoot, "AGENTS.md");
+  if (existsSync(agentsPath)) {
+    const lines = readFileSync(agentsPath, "utf8").split(/\r?\n/).length;
+    if (lines > MAX_AGENTS_LINES) {
+      issues.push({
+        file: "AGENTS.md",
+        code: "agents-too-long",
+        message: `AGENTS.md has ${lines} lines (limit: ${MAX_AGENTS_LINES}). Keep it as a concise map.`,
+      });
+    }
+  }
+
+  // 2. Check skills/*/SKILL.md frontmatter if skills/ exists
+  const skillsDir = path.join(workspaceRoot, "skills");
+  if (existsSync(skillsDir) && statSync(skillsDir).isDirectory()) {
+    for (const entry of readdirSync(skillsDir)) {
+      const skillFile = path.join(skillsDir, entry, "SKILL.md");
+      if (!existsSync(skillFile)) continue;
+      const content = readFileSync(skillFile, "utf8");
+      const fm = parseFrontmatter(content);
+      if (!fm.name || !fm.description) {
+        issues.push({
+          file: path.relative(workspaceRoot, skillFile),
+          code: "invalid-skill-frontmatter",
+          message: "SKILL.md frontmatter must declare both name and description.",
+        });
+      }
+    }
+  }
+
+  // 3. Check single-repo docs/plans/ and workspace docs/workspace/plans/
+  const seenIds = new Map<string, string>();
+  checkPlansRoot(workspaceRoot, path.join(workspaceRoot, "docs", "plans"), seenIds, issues);
+  checkPlansRoot(workspaceRoot, path.join(workspaceRoot, "docs", "workspace", "plans"), seenIds, issues);
+
+  // 4. Check multi-repo readonly subrepos under projects/<name>/
+  const readonlyRepos = loadReadonlyRepos(workspaceRoot, options.readonlyRepos ?? []);
+  for (const repoName of readonlyRepos) {
+    const repoDir = path.join(workspaceRoot, "projects", repoName);
+    if (!existsSync(repoDir) || !existsSync(path.join(repoDir, ".git"))) continue;
+    try {
+      const status = execFileSync("git", ["status", "--porcelain"], {
+        cwd: repoDir,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      }).trim();
+      if (status.length > 0) {
+        issues.push({
+          file: path.join("projects", repoName),
+          code: "readonly-repo-dirty",
+          message: `Read-only subrepo "${repoName}" has uncommitted modifications.`,
+        });
+      }
+    } catch {
+      // Ignore non-git or inaccessible subrepo errors
+    }
+  }
 
   return issues;
 }
 
 function main(): void {
-  const target = process.argv[2] && !process.argv[2].startsWith("--") ? path.resolve(process.argv[2]) : process.cwd();
-  const issues = checkWorkspaceBoundary(target);
+  const args = process.argv.slice(2);
+  const roIdx = args.indexOf("--readonly");
+  const readonlyRepos = roIdx >= 0 && args[roIdx + 1] ? args[roIdx + 1].split(",").map((s) => s.trim()) : [];
+  const targetArg = args.find((a, idx) => !a.startsWith("--") && idx !== roIdx + 1);
+  const target = targetArg ? path.resolve(targetArg) : process.cwd();
+
+  const issues = checkWorkspaceBoundary(target, { readonlyRepos });
   if (issues.length === 0) {
-    console.log("[check-boundary] OK: AGENTS.md, skills frontmatter, and plan boundaries verified.");
+    console.log("[check-boundary] OK: AGENTS.md, skills frontmatter, plans, and readonly boundaries verified.");
     process.exit(0);
   }
   console.error(`[check-boundary] Found ${issues.length} issue(s):`);

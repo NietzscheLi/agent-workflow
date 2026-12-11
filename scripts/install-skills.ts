@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import process from "node:process";
@@ -14,11 +14,19 @@ const HOST_SUBDIR: Record<HostKind, string> = {
   gemini: ".gemini/skills",
 };
 
+const SKILL_RESOURCES: Record<string, string[]> = {
+  grill: ["templates/GLOSSARY.md.tmpl", "templates/adr.md.tmpl"],
+  plan: ["templates/exec-plan.md.tmpl"],
+  wayfind: ["templates/wayfinder-map.md.tmpl"],
+  review: ["references/dual-review-rubric.md"],
+  ship: ["templates/pr-body.md.tmpl"],
+};
+
 export function installSkills(
   targetRepoDir: string,
   workflowSourceDir: string,
   options: { host?: HostKind; dryRun?: boolean; only?: string[] } = {},
-): { destination: string; installed: string[] } {
+): { destination: string; installed: string[]; bundledResources: string[] } {
   const host = options.host ?? "agents";
   const dryRun = options.dryRun ?? false;
   const srcSkillsDir = path.join(workflowSourceDir, "skills");
@@ -27,21 +35,40 @@ export function installSkills(
   const available = readdirSync(srcSkillsDir)
     .filter((d) => statSync(path.join(srcSkillsDir, d)).isDirectory())
     .sort();
-  const selected = options.only && options.only.length > 0
-    ? available.filter((d) => options.only!.includes(d))
-    : available;
+  const selected =
+    options.only && options.only.length > 0
+      ? available.filter((d) => options.only!.includes(d))
+      : available;
+
+  const bundledResources: string[] = [];
 
   if (!dryRun) {
     mkdirSync(destSkillsDir, { recursive: true });
-    for (const skill of selected) {
-      cpSync(path.join(srcSkillsDir, skill), path.join(destSkillsDir, skill), {
+  }
+
+  for (const skill of selected) {
+    const destSkillDir = path.join(destSkillsDir, skill);
+    if (!dryRun) {
+      cpSync(path.join(srcSkillsDir, skill), destSkillDir, {
         recursive: true,
         force: true,
       });
     }
+    const extraFiles = SKILL_RESOURCES[skill] ?? [];
+    for (const relSrc of extraFiles) {
+      const absSrc = path.join(workflowSourceDir, relSrc);
+      if (!existsSync(absSrc)) continue;
+      const base = path.basename(relSrc);
+      const destRes = path.join(destSkillDir, "resources", base);
+      if (!dryRun) {
+        mkdirSync(path.dirname(destRes), { recursive: true });
+        copyFileSync(absSrc, destRes);
+      }
+      bundledResources.push(`${skill}/resources/${base}`);
+    }
   }
 
-  return { destination: destSkillsDir, installed: selected };
+  return { destination: destSkillsDir, installed: selected, bundledResources };
 }
 
 function main(): void {
@@ -67,7 +94,9 @@ function main(): void {
   }
 
   const res = installSkills(targetDir, sourceRoot, { host, dryRun, only });
-  console.log(`[install-skills] mode=${dryRun ? "dry-run" : "apply"} host=${host} dest=${res.destination} count=${res.installed.length}`);
+  console.log(
+    `[install-skills] mode=${dryRun ? "dry-run" : "apply"} host=${host} dest=${res.destination} skills=${res.installed.length} resources=${res.bundledResources.length}`,
+  );
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

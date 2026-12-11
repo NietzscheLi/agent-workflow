@@ -10,10 +10,10 @@
 
 ## 目录路由
 
-- `skills/`：18 个模块化技能（L1 路由 1 个 + L2 显式主流程 7 个 + L3 按需专才 10 个）。
-- `templates/`：用于初始化任意项目的 L1 仓库底座模板。
+- `skills/`：19 个模块化技能（L1 路由 1 个 + L2 显式主流程 7 个 + L3 按需专才 11 个）。
+- `templates/`：单仓与多仓工作区 L1 底座模板（含 ADR 与 `GLOSSARY-MAP`）。
 - `references/`：评审核对表（[dual-review-rubric.md](references/dual-review-rubric.md)）与多宿主安装指南（[host-setup.md](references/host-setup.md)）。
-- `scripts/`：零依赖 Node 22+ TypeScript 门禁、安装脚本与测试。
+- `scripts/`：零依赖 Node 22+ TypeScript 门禁、健康度审计、安装脚本与测试。
 - `docs/plans/{active,completed,deferred,superseded}/`：复杂变更的唯一任务状态源。
 
 ## 硬边界
