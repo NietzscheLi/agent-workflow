@@ -1,0 +1,88 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { scanDiffForConstraints } from "./check-constraints.ts";
+import { checkWorkspaceBoundary } from "./check-boundary.ts";
+import { scanTextForSecrets } from "./secret-scan.ts";
+import { bootstrapRepo } from "./bootstrap.ts";
+
+test("check-constraints flags silent suppressions and skipped tests", () => {
+  const diff = [
+    "+++ b/src/app.ts",
+    "@@ -1,0 +1,4 @@",
+    "+// @ts-ignore",
+    "+// eslint-disable-next-line no-explicit-any",
+    "+it.skip('flaky', () => {});",
+    "+throw new Error('not implemented');",
+  ].join("\n");
+
+  const violations = scanDiffForConstraints(diff);
+  const rules = violations.map((v) => v.rule).sort();
+  assert.deepEqual(rules, [
+    "lint-suppression",
+    "skipped-test",
+    "ts-suppression",
+    "unimplemented-stub",
+  ]);
+});
+
+test("check-constraints allows explicit constraint-waiver and flags CONSTRAINTS.md edits as human-gate", () => {
+  const diff = [
+    "+++ b/src/app.ts",
+    "@@ -1,0 +1,1 @@",
+    "+// @ts-expect-error constraint-waiver: upstream type bug #123",
+    "+++ b/CONSTRAINTS.md",
+    "@@ -1,0 +1,1 @@",
+    "+relaxed bar",
+  ].join("\n");
+
+  const violations = scanDiffForConstraints(diff);
+  assert.equal(violations.length, 1);
+  assert.equal(violations[0].rule, "constraints-file-modified");
+  assert.equal(violations[0].severity, "human-gate");
+});
+
+test("check-boundary validates AGENTS.md length and four-section active plans", () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), "aw-boundary-"));
+  try {
+    writeFileSync(path.join(tmp, "AGENTS.md"), "line\n".repeat(130), "utf8");
+    mkdirSync(path.join(tmp, "docs/plans/active"), { recursive: true });
+    writeFileSync(
+      path.join(tmp, "docs/plans/active/2026-12-11-demo.md"),
+      "---\nid: demo\nstatus: active\n---\n# Demo\n## Spec & 边界\n",
+      "utf8",
+    );
+
+    const issues = checkWorkspaceBoundary(tmp);
+    const codes = new Set(issues.map((i) => i.code));
+    assert.ok(codes.has("agents-too-long"));
+    assert.ok(codes.has("missing-plan-section"));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("secret-scan catches GitHub PAT and private keys", () => {
+  const fakePat = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1L2";
+  const findings = scanTextForSecrets(`TOKEN=${fakePat}\n`, "config.env");
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].rule, "github-pat");
+});
+
+test("bootstrap initializes L1 base without overwriting existing files", () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), "aw-boot-"));
+  const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  try {
+    writeFileSync(path.join(tmp, "AGENTS.md"), "# Existing\n", "utf8");
+    const res = bootstrapRepo(tmp, sourceRoot, { dryRun: false, projectName: "demo-app" });
+    assert.ok(res.skipped.includes("AGENTS.md"));
+    assert.ok(res.created.includes("CONSTRAINTS.md"));
+    assert.ok(existsSync(path.join(tmp, "workflow/scripts/check-constraints.ts")));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});

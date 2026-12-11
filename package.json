@@ -1,0 +1,18 @@
+{
+  "name": "agent-workflow",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Host-agnostic 3-in-1 agent engineering workflow combining mechanical harness gates, quality-bar contracts, and composable skills.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "doctor": "node scripts/doctor.ts",
+    "check:boundary": "node scripts/check-boundary.ts",
+    "check:constraints": "node scripts/check-constraints.ts",
+    "check:secrets": "node scripts/secret-scan.ts",
+    "check": "node scripts/doctor.ts && node scripts/check-boundary.ts && node scripts/secret-scan.ts",
+    "test": "node --test scripts/gates.test.ts"
+  }
+}

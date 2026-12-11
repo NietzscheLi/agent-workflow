@@ -1,0 +1,6 @@
+{
+  "name": "agent-workflow",
+  "version": "1.0.0",
+  "description": "Host-agnostic 3-in-1 agent engineering workflow: L1 mechanical harness, L2 explicit lifecycle, and L3 on-demand tactical skills.",
+  "skills": "./skills"
+}
